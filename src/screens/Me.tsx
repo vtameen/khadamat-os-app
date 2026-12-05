@@ -7,11 +7,13 @@ import { flush, queued, Queued } from '../outbox';
 import { canUnlock, forgetThisPhone, lockAfterMinutes, rememberThisPhone, setLockAfterMinutes, setUnlockEnabled, unlockEnabled, unlockName } from '../device';
 import { Caption, Group, IconSquare, Notice, Row, Section } from '../ui';
 import { C, S, T } from '../theme';
+import { modsFor } from '../modules';
 
 const LOCKS = [1, 5, 15, 60];
 
-export function Me() {
+export function Me({ onOpenAlerts }: { onOpenAlerts?: () => void }) {
   const { user, logout } = useSession();
+  const mods = user ? modsFor(user) : [];
   const [items, setItems] = useState<Queued[]>([]);
   const [msg, setMsg] = useState('');
   const [unlockOn, setUnlockOn] = useState(false);
@@ -50,6 +52,14 @@ export function Me() {
         <Text style={T.sub}>{[user?.username, user?.email].filter(Boolean).join(' · ')}</Text>
       </View>
 
+      <Section title="My work">
+        <Group>
+          <Row title="Alerts" sub="Everything sent to you" icon={<IconSquare name="bell" color={C.red} size={29} />} chevron onPress={onOpenAlerts} />
+          <Row title="My modules" sub={mods.map((m) => m.label).join(', ') || 'None yet'} icon={<IconSquare name="grid" color={C.teal} size={29} />}
+            right={<Text style={[T.body, { color: C.muted }]}>{mods.length}</Text>} />
+        </Group>
+        <Caption style={{ marginTop: S.xs, marginLeft: 4 }}>The same access you have on the web. Ask Ameen to change it.</Caption>
+      </Section>
       <Section title="Opening the app">
         <Group>
           <Row title={'Unlock with ' + how} sub={hasLock ? 'Instead of your password' : 'Set up a phone passcode first'} icon={<IconSquare name="faceid" color={C.teal} size={29} />}

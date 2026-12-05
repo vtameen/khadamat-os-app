@@ -22,23 +22,26 @@ import { Me } from './src/screens/Me';
 import { CampOps } from './src/screens/CampOps';
 import { ExecToday } from './src/screens/ExecToday';
 import { ExecCamps } from './src/screens/ExecCamps';
-import { ExecModules } from './src/screens/ExecModules';
+import { Modules } from './src/screens/Modules';
+import { Scan } from './src/screens/Scan';
+import type { Native } from './src/modules';
 import { alertTarget } from './src/screens/Alerts';
-import type { ModuleDef } from './src/exec';
 import { Loading } from './src/ui';
 import { C, S, T } from './src/theme';
 
 // Every screen here is a real app screen (Ameen, 24 Nov 2026): no website pages inside the app.
-type Tab = 'today' | 'approvals' | 'alerts' | 'me' | 'camps' | 'modules';
+type Tab = 'today' | 'approvals' | 'alerts' | 'me' | 'camps' | 'modules' | 'scan';
+// The whole Khadamat OS in the app (5 Dec 2026): Today · Approvals · Scan · Modules · Me for everyone.
+// Alerts sit behind the bell on Today.
 const TABS: Array<{ key: Tab; label: string; icon: IconName }> = [
   { key: 'today', label: 'Today', icon: 'today' }, { key: 'approvals', label: 'Approvals', icon: 'approvals' },
-  { key: 'alerts', label: 'Alerts', icon: 'alerts' }, { key: 'me', label: 'Me', icon: 'me' },
+  { key: 'scan', label: 'Scan', icon: 'scan' }, { key: 'modules', label: 'Modules', icon: 'grid' }, { key: 'me', label: 'Me', icon: 'me' },
 ];
 // Executive mode (Haneef and the owner, user.canExec): every module to look at, signing in the app.
 // Alerts sit behind the bell on Today.
 const EXEC_TABS: Array<{ key: Tab; label: string; icon: IconName }> = [
   { key: 'today', label: 'Today', icon: 'today' }, { key: 'approvals', label: 'To sign', icon: 'approvals' },
-  { key: 'camps', label: 'Camps', icon: 'building' }, { key: 'modules', label: 'Modules', icon: 'grid' }, { key: 'me', label: 'Me', icon: 'me' },
+  { key: 'scan', label: 'Scan', icon: 'scan' }, { key: 'modules', label: 'Modules', icon: 'grid' }, { key: 'me', label: 'Me', icon: 'me' },
 ];
 
 function Shell() {
@@ -53,7 +56,7 @@ function Shell() {
   const [docOpen, setDocOpen] = useState(false);
   const [queuedCount, setQueuedCount] = useState(0);
   const [campOpen, setCampOpen] = useState<string | null>(null);
-  const [modOpen, setModOpen] = useState<ModuleDef['detail'] | null>(null);
+  const [modNav, setModNav] = useState<{ mod?: string; fn?: string; rec?: any }>({});
   const exec = !!user?.canExec;
   const tabs = exec ? EXEC_TABS : TABS;
 
@@ -90,18 +93,25 @@ function Shell() {
   if (!user) return campStaff ? <CampOps onExit={() => setCampStaff(false)} /> : <Login onCampStaff={() => setCampStaff(true)} />;
   if (user.mustChange) return <ChangePassword />;
 
-  const go = (t: Tab) => { setJob(null); setTab(t); if (t === 'approvals') void count(); if (t === 'modules') setModOpen(null); };
+  const go = (t: Tab) => { setJob(null); setTab(t); if (t === 'approvals') void count(); if (t === 'modules' && tab === 'modules') setModNav({}); };
+  const native = (n: Native) => {
+    if (n === 'attendance') { const j = jobs.find((x) => x.key === 'attendance'); if (j) setJob(j); }
+    else if (n === 'approvals') go('approvals');
+    else if (n === 'camps') { setJob(null); setTab('camps'); }
+    else if (n === 'scan') go('scan');
+  };
   const toApproval = (a: Approval) => { setJob(null); setOpenApproval(a); setTab('approvals'); };
   let body: React.ReactNode;
   if (job?.key === 'attendance') body = <Attendance onBack={() => setJob(null)} />;
   else if (tab === 'approvals') body = <Approvals openFirst={openApproval} onOpened={() => setOpenApproval(null)} onDocOpen={setDocOpen} />;
   else if (tab === 'alerts') body = <Alerts onOpenApproval={toApproval} />;
-  else if (tab === 'me') body = <Me />;
-  else if (exec && tab === 'camps') body = <ExecCamps openCamp={campOpen} onOpened={() => setCampOpen(null)} />;
-  else if (exec && tab === 'modules') body = <ExecModules open={modOpen} onOpen={setModOpen} onOpenCamps={() => go('camps')} />;
+  else if (tab === 'me') body = <Me onOpenAlerts={() => go('alerts')} />;
+  else if (tab === 'scan') body = <Scan />;
+  else if (tab === 'modules') body = <Modules nav={modNav} setNav={setModNav} onNative={native} />;
+  else if (tab === 'camps') body = <ExecCamps openCamp={campOpen} onOpened={() => setCampOpen(null)} />;
   else if (exec) body = <ExecToday onOpenApprovals={() => go('approvals')} onOpenCamps={() => go('camps')} onOpenCamp={(id) => { setCampOpen(id); go('camps'); }}
-    onOpenSijil={() => { setJob(null); setTab('modules'); setModOpen('sijil'); }} onOpenAlerts={() => go('alerts')} onOpenMe={() => go('me')} />;
-  else body = <Today jobs={jobs} queuedCount={queuedCount} onOpenJob={setJob} onOpenApproval={toApproval} onOpenApprovals={() => go('approvals')} onOpenMe={() => go('me')} />;
+    onOpenSijil={() => { setJob(null); setTab('modules'); setModNav({ mod: 'sijil', fn: 'expiring' }); }} onOpenAlerts={() => go('alerts')} onOpenMe={() => go('me')} />;
+  else body = <Today jobs={jobs} queuedCount={queuedCount} onOpenJob={setJob} onOpenApproval={toApproval} onOpenApprovals={() => go('approvals')} onOpenMe={() => go('me')} onOpenAlerts={() => go('alerts')} />;
 
   if (wide) {
     // iPhone Duo open / Galaxy Z Fold open / tablet: iPad-style sidebar, 38.2% of the width.
@@ -112,7 +122,7 @@ function Shell() {
           <Text style={[T.kicker, { marginHorizontal: S.m }]} numberOfLines={1}>{(user.name ?? user.username ?? '') + ' · ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}</Text>
           <Text style={[T.title, { marginHorizontal: S.m, marginBottom: S.s }]}>Khadamat</Text>
           {tabs.filter((t) => t.key !== 'me').map((t) => <SideItem key={t.key} label={t.label} icon={t.icon} on={!job && tab === t.key} count={t.key === 'approvals' ? waiting : 0} onPress={() => go(t.key)} />)}
-          {exec ? <SideItem label="Alerts" icon="alerts" on={!job && tab === 'alerts'} onPress={() => go('alerts')} /> : null}
+          {true ? <SideItem label="Alerts" icon="alerts" on={!job && tab === 'alerts'} onPress={() => go('alerts')} /> : null}
           {jobs.map((j) => <SideItem key={j.key} label={j.label} icon={j.icon} on={job?.key === j.key} onPress={() => setJob(j)} />)}
           <View style={{ flex: 1 }} />
           <SideItem label="Me" icon="me" on={!job && tab === 'me'} onPress={() => go('me')} />

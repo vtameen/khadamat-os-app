@@ -13,8 +13,8 @@ type Glimpse = { v?: string; u?: string; l?: string; tone?: string; pct?: number
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-export function Today({ jobs, onOpenJob, onOpenApproval, onOpenApprovals, onOpenMe, queuedCount }: {
-  jobs: Job[]; onOpenJob: (j: Job) => void; onOpenApproval: (a: Approval) => void; onOpenApprovals: () => void; onOpenMe: () => void; queuedCount: number;
+export function Today({ jobs, onOpenJob, onOpenApproval, onOpenApprovals, onOpenMe, onOpenAlerts, queuedCount }: {
+  jobs: Job[]; onOpenJob: (j: Job) => void; onOpenApproval: (a: Approval) => void; onOpenApprovals: () => void; onOpenMe: () => void; onOpenAlerts?: () => void; queuedCount: number;
 }) {
   const { user } = useSession();
   const { width, short } = useLayout();
@@ -69,8 +69,9 @@ export function Today({ jobs, onOpenJob, onOpenApproval, onOpenApprovals, onOpen
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.ground }} contentContainerStyle={s.wrap}
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.teal} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-      <LargeTitle kicker={kicker} title="Today" right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Me" onPress={onOpenMe} style={s.avatar}><Text style={s.avatarText}>{initials}</Text></Pressable>} />
+      <LargeTitle kicker={kicker} title="Today" right={<View style={{ flexDirection: 'row', gap: S.s, alignItems: 'center' }}>
+        {onOpenAlerts ? <Pressable accessibilityRole="button" accessibilityLabel="Alerts" onPress={onOpenAlerts} hitSlop={8} style={s.bell}><Icon name="bell" size={22} color={C.teal} /></Pressable> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="Me" onPress={onOpenMe} style={s.avatar}><Text style={s.avatarText}>{initials}</Text></Pressable></View>} />
       {offline ? <Notice icon="warn" text="No signal. Showing what was loaded last; marks you make are kept on this phone." /> : null}
       {queuedCount > 0 ? <Notice tone="info" text={queuedCount + ' saved on this phone, sent when the signal is back.'} /> : null}
 
@@ -116,6 +117,7 @@ export function Today({ jobs, onOpenJob, onOpenApproval, onOpenApprovals, onOpen
   );
 }
 const s = StyleSheet.create({
+  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   wrap: { padding: 20, paddingTop: S.l, gap: S.l, paddingBottom: 120, width: '100%', maxWidth: 600, alignSelf: 'center' },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.tealTint, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: C.teal, fontWeight: '700', fontSize: 15 },
