@@ -106,6 +106,7 @@ async function site<T = any>(path: string): Promise<T> {
 const safe = async <T,>(f: () => Promise<T>): Promise<T | undefined> => { try { return await f(); } catch { return undefined; } };
 
 export async function loadStory(u: User): Promise<Story> {
+  if (process.env.EXPO_PUBLIC_DEMO === '1') return (await import('./chairmanDemo')).demoStory();
   const now = new Date(), t = todayYmd(now), from = todayYmd(addDays(now, -6));
   const can = (m: string) => canModule(u, m);
   const [att, prop, mac, rf, rec] = await Promise.all([
