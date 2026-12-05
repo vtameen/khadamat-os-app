@@ -174,12 +174,14 @@ function SideItem({ label, icon, on, count, onPress }: { label: string; icon: Ic
   );
 }
 
+// Preview build only (EXPO_PUBLIC_DEMO=1): opens straight on the Chairman story with snapshot figures.
+const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <SafeAreaView style={{ flex: 1, backgroundColor: C.ground }} edges={['left', 'right']}>
-        <SessionProvider><Shell /></SessionProvider>
+        <SessionProvider>{DEMO ? <Story /> : <Shell />}</SessionProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );

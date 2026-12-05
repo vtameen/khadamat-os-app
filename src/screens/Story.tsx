@@ -51,7 +51,7 @@ export function Story({ onExit, onOpenMe }: { onExit?: () => void; onOpenMe?: ()
   const [v, setV] = useState(0);
   const vRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const h = win.height, w = Math.min(win.width, 600);
-  const load = useCallback(async () => { if (!user) return; setBusy(true); try { setD(await loadStory(user)); } finally { setBusy(false); } }, [user]);
+  const load = useCallback(async () => { if (!user && process.env.EXPO_PUBLIC_DEMO !== '1') return; setBusy(true); try { setD(await loadStory(user!)); } finally { setBusy(false); } }, [user]);
   useEffect(() => { void load(); const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void load(); }); return () => sub.remove(); }, [load]);
 
   if (!d) return <View style={[st.fill, { backgroundColor: BG.cover, alignItems: 'center', justifyContent: 'center' }]}><StatusBar style="light" /><ActivityIndicator color={W} /><Text style={[st.small, { marginTop: 13 }]}>Reading today's figures…</Text></View>;
