@@ -17,7 +17,7 @@
         "NSLocationWhenInUseUsageDescription": "Confirm a checkpoint visit was made inside the camp.",
         "NSFaceIDUsageDescription": "Open Khadamat OS with Face ID instead of your password."
       },
-      "buildNumber": "3",
+      "buildNumber": "4",
       "appleTeamId": "73YPJHK7YP"
     },
     "android": {
@@ -44,9 +44,32 @@
     },
     "plugins": [
       "expo-notifications",
-      "expo-camera",
-      "expo-image-picker",
-      "expo-location",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take photos of bills, rooms, bins and checkpoints for Khadamat OS records.",
+          "microphonePermission": "Record voice notes for camp reports.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Attach photos to Khadamat OS records.",
+          "cameraPermission": "Take photos of bills, rooms, bins and checkpoints for Khadamat OS records.",
+          "microphonePermission": "Record voice notes for camp reports."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Confirm a checkpoint visit was made inside the camp.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": "Check that a checkpoint visit was made inside the camp boundary."
+        }
+      ],
       [
         "expo-local-authentication",
         {
