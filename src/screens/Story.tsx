@@ -121,9 +121,6 @@ function Module({ k, d, w, h, pad, on }: { k: Key; d: Data; w: number; h: number
       <ScrollView ref={hRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onEnd} onScroll={onEnd} scrollEventThrottle={32}>
         <View style={[st.card, pad, { width: w, height: h }]}>
           <Card k={k} d={d} on={on && j === 0} go={go} />
-          <Pressable accessibilityRole="button" onPress={() => go(1)} style={({ pressed }) => [st.more, pressed ? { opacity: 0.7 } : null]}>
-            <Text style={st.moreT}>Swipe or tap for details</Text><Icon name="chevron" size={18} color={W} />
-          </Pressable>
           {dots}
         </View>
         {slides.map((s, n) => (
@@ -168,17 +165,44 @@ function People({ p, a, on }: { p: number; a: number; on: boolean }) {
   }
   return <Svg width={cols * (fw + gx) - gx} height={10 * (fh + gy) - gy} accessibilityLabel={`${p} in 100 present`}>{figs}</Svg>;
 }
+/** Every property as a building, biggest first; rows of five. Each window is about 4 rooms. */
 function Towers({ per, on }: { per: Array<[string, number, number]>; on: boolean }) {
+  const rows: Array<typeof per> = []; for (let i = 0; i < per.length; i += 5) rows.push(per.slice(i, i + 5));
+  const short = (n: string) => n.replace(/Beach Side Property/i, 'Beach Side').replace(/Beach Side shops/i, 'BS shops');
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6 }}>
-      {per.slice(0, 5).map(([n, o, t], ti) => {
-        const win = Math.max(2, Math.round(t / 4)), free = Math.round((t - o) / 4), cols = t > 150 ? 5 : t > 60 ? 4 : 3, rows = Math.ceil(win / cols), bw = 14 + cols * 10 - 3, bh = 14 + rows * 12 - 3;
-        const cells = []; for (let i = 0; i < win; i++) cells.push(<Rect key={i} x={7 + (i % cols) * 10} y={7 + Math.floor(i / cols) * 12} width={7} height={9} rx={2} fill={i >= win - free ? W22 : '#FFE9A8'} />);
-        return (<Rise key={n} on={on} delay={ti * 110} style={{ alignItems: 'center' }}>
-          <Svg width={bw} height={bh}><Rect x={0} y={0} width={bw} height={bh} rx={6} fill="rgba(0,0,0,0.18)" />{cells}</Svg>
-          <Text style={[st.lgdT, { marginTop: 6, fontSize: 11 }]} numberOfLines={1}>{n.replace('Beach Side Property', 'Beach Side')}</Text>
-        </Rise>);
-      })}
+    <View style={{ gap: 12 }}>
+      {rows.map((row, ri) => (
+        <View key={ri} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6 }}>
+          {row.map(([n, o, t], ti) => {
+            const win = Math.max(2, Math.round(t / 4)), free = Math.round((t - o) / 4), cols = t > 150 ? 5 : t > 60 ? 4 : 3, rws = Math.ceil(win / cols), bw = 10 + cols * 9 - 2, bh = 10 + rws * 10 - 2;
+            const cells = []; for (let i = 0; i < win; i++) cells.push(<Rect key={i} x={5 + (i % cols) * 9} y={5 + Math.floor(i / cols) * 10} width={6} height={7} rx={1.5} fill={i >= win - free ? W22 : '#FFE9A8'} />);
+            return (<Rise key={n} on={on} delay={(ri * 5 + ti) * 90} style={{ alignItems: 'center', width: 66 }}>
+              <Svg width={bw} height={bh}><Rect x={0} y={0} width={bw} height={bh} rx={5} fill="rgba(0,0,0,0.18)" />{cells}</Svg>
+              <Text style={[st.lgdT, { marginTop: 4, fontSize: 10, textAlign: 'center' }]} numberOfLines={1}>{short(n)}</Text>
+            </Rise>);
+          })}
+        </View>))}
+    </View>
+  );
+}
+const RING = ['#FFFFFF', '#BFE9EC', '#7FD3DA', '#4FB7C0', '#2E8F98', '#1F6E75'];
+/** Zones as a ring split by type, with the totals in the middle. */
+function Ring({ types, total, let: lt, on }: { types: Array<[string, number, number, number]>; total: number; let: number; on: boolean }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const [p, setP] = useState(0);
+  useEffect(() => { const id = v.addListener(({ value }) => setP(value)); if (on) Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); else v.setValue(0); return () => v.removeListener(id); }, [on]);
+  const size = 200, sw = 22, r = (size - sw) / 2, c = 2 * Math.PI * r, gap = types.length > 1 ? 4 : 0;
+  let acc = 0;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={W22} strokeWidth={sw} fill="none" />
+        {types.map(([t, n], i) => { const len = Math.max(0, (n / (total || 1)) * c * p - gap), off = acc * p; acc += (n / (total || 1)) * c;
+          return <Circle key={t} cx={size / 2} cy={size / 2} r={r} stroke={RING[i % RING.length]} strokeWidth={sw} fill="none" strokeDasharray={`${len} ${c}`} strokeDashoffset={-off} transform={`rotate(-90 ${size / 2} ${size / 2})`} />; })}
+      </Svg>
+      <Count on={on} value={total} style={{ color: W, fontSize: 40, fontWeight: '800' }} />
+      <Text style={st.lgdT}>zones</Text>
+      <Text style={[st.lgdT, { marginTop: 4, color: W, fontWeight: '600' }]}>{lt} let</Text>
     </View>
   );
 }
@@ -221,8 +245,14 @@ function Card({ k, d, on, go }: { k: Key; d: Data; on: boolean; go: (j: number) 
       <Three on={on} a={[[Math.round(P.monthly / 1000), 'K', 'AED rent a month', () => go(3)], [P.active, '', 'Active leases', () => go(3)], [P.ending60, '', 'End in 60 days', () => go(2)]]} /></>); }
   if (k === 'masaar' && d.mac) { const M = d.mac;
     return (<><Head k={k} right="Leasing" n={M.zones - M.let} unit=" zones free" line={`${M.let} of ${M.zones} zones let, ${(M.area / 1e6).toFixed(2)}M sq ft in all`} on={on} />
-      {pic(w ? <Rise on={on} style={{ width: '100%' }}><Plan types={M.types} width={w} /></Rise> : null, 1, 'Zones by type')}
-      <Legend items={[...M.types.map(([t, n], i) => [`${t} ${n}`, SHADE[i % SHADE.length]] as [string, string]), ['let', W]]} />
+      {pic(<Ring types={M.types} total={M.zones} let={M.let} on={on} />, 1, 'Zones by type')}
+      <View style={{ gap: 6 }}>{M.types.map(([t, n, , l], i) => (
+        <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: RING[i % RING.length] }} />
+          <Text style={[st.lgdT, { flex: 1 }]} numberOfLines={1}>{t}</Text>
+          <Text style={[st.lgdT, { fontWeight: '700', color: W }]}>{n}</Text>
+          <Text style={[st.lgdT, { width: 62, textAlign: 'right' }]}>{l ? `${l} let` : 'all free'}</Text>
+        </View>))}</View>
       <Three on={on} a={[[M.zones, '', 'Zones', () => go(1)], [Math.round(M.area / 1000), 'K', 'Square feet', () => go(2)], [M.let, '', 'Let so far', () => go(3)]]} /></>); }
   if (k === 'rfid' && d.rfid) { const R = d.rfid;
     return (<><Head k={k} right="Tagging" n={Math.round(pct(R.tagged, R.bought))} unit="% tagged" line={`${fmt(R.tagged)} of ${fmt(R.bought)} bins bought now carry an RFID tag`} on={on} />
