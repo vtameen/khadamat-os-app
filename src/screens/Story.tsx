@@ -165,23 +165,45 @@ function People({ p, a, on }: { p: number; a: number; on: boolean }) {
   }
   return <Svg width={cols * (fw + gx) - gx} height={10 * (fh + gy) - gy} accessibilityLabel={`${p} in 100 present`}>{figs}</Svg>;
 }
-/** Every property as a building, biggest first; rows of five. Each window is about 4 rooms. */
-function Towers({ per, on }: { per: Array<[string, number, number]>; on: boolean }) {
-  const rows: Array<typeof per> = []; for (let i = 0; i < per.length; i += 5) rows.push(per.slice(i, i + 5));
-  const short = (n: string) => n.replace(/Beach Side Property/i, 'Beach Side').replace(/Beach Side shops/i, 'BS shops');
+const CREAM = '#FFE9A8', PRING = ['#FFFFFF', '#BCD4EE', '#8FB6E2', '#DCE9F7', '#6FA0D6'];
+/** Camps first in number order, then the buildings by name. */
+const tidy = (per: Array<[string, number, number]>) => [...per].sort((x, y) => (/^camp/i.test(x[0]) ? 0 : 1) - (/^camp/i.test(y[0]) ? 0 : 1) || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+/** All rooms as a ring split by property, with every property listed under it. Tap a property and the
+ *  ring becomes that property alone: rooms let against rooms free. Tap it again for all properties. */
+function PropRing({ per, rooms, free, on, small, onOpen }: { per: Array<[string, number, number]>; rooms: number; free: number; on: boolean; small: boolean; onOpen: () => void }) {
+  const [sel, setSel] = useState<number | null>(null);
+  const v = useRef(new Animated.Value(0)).current;
+  const [p, setP] = useState(0);
+  useEffect(() => { if (!on) setSel(null); }, [on]);
+  useEffect(() => { const id = v.addListener(({ value }) => setP(value)); v.setValue(0); if (on) Animated.timing(v, { toValue: 1, duration: sel === null ? 900 : 550, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); return () => v.removeListener(id); }, [on, sel]);
+  const short = (n: string) => n.replace(/Beach Side Property/i, 'Beach Side');
+  const one = sel === null ? null : per[sel];
+  const parts: Array<[number, string]> = one ? [[one[1], W], [one[2] - one[1], CREAM]] : per.map(([, , t], i) => [t, PRING[i % PRING.length]] as [number, string]);
+  const total = one ? one[2] : rooms, fr = one ? one[2] - one[1] : free;
+  const size = small ? 144 : 184, sw = small ? 18 : 22, r = (size - sw) / 2, c = 2 * Math.PI * r, gap = 2.5;
+  let acc = 0;
   return (
-    <View style={{ gap: 12 }}>
-      {rows.map((row, ri) => (
-        <View key={ri} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6 }}>
-          {row.map(([n, o, t], ti) => {
-            const win = Math.max(2, Math.round(t / 4)), free = Math.round((t - o) / 4), cols = t > 150 ? 5 : t > 60 ? 4 : 3, rws = Math.ceil(win / cols), bw = 10 + cols * 9 - 2, bh = 10 + rws * 10 - 2;
-            const cells = []; for (let i = 0; i < win; i++) cells.push(<Rect key={i} x={5 + (i % cols) * 9} y={5 + Math.floor(i / cols) * 10} width={6} height={7} rx={1.5} fill={i >= win - free ? W22 : '#FFE9A8'} />);
-            return (<Rise key={n} on={on} delay={(ri * 5 + ti) * 90} style={{ alignItems: 'center', width: 66 }}>
-              <Svg width={bw} height={bh}><Rect x={0} y={0} width={bw} height={bh} rx={5} fill="rgba(0,0,0,0.18)" />{cells}</Svg>
-              <Text style={[st.lgdT, { marginTop: 4, fontSize: 10, textAlign: 'center' }]} numberOfLines={1}>{short(n)}</Text>
-            </Rise>);
-          })}
-        </View>))}
+    <View style={[st.pic, { width: '100%', gap: small ? 10 : 18 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={one ? 'All properties' : 'Rooms by property'} onPress={() => (one ? setSel(null) : onOpen())} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={size} height={size} style={{ position: 'absolute' }}>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={W22} strokeWidth={sw} fill="none" />
+          {parts.map(([n, col], i) => { const full = (n / (total || 1)) * c, len = n ? Math.max(1.5, full * p - gap) : 0, off = acc * p; acc += full;
+            return len ? <Circle key={i} cx={size / 2} cy={size / 2} r={r} stroke={col} strokeWidth={sw} fill="none" strokeDasharray={`${len} ${c}`} strokeDashoffset={-off} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null; })}
+        </Svg>
+        {one ? <Text style={[st.lgdT, { fontWeight: '600', color: W, opacity: 1 }]} numberOfLines={1}>{short(one[0])}</Text> : null}
+        <Count on={on} value={one ? one[1] : rooms} style={{ color: W, fontSize: small ? 30 : 40, fontWeight: '800' }} />
+        <Text style={st.lgdT}>{one ? `of ${fmt(one[2])} let` : 'rooms'}</Text>
+        <Text style={[st.lgdT, { marginTop: one ? 0 : 4, fontWeight: '600', opacity: 1, color: fr ? CREAM : W }]}>{fr ? `${fr} free` : 'full'}</Text>
+      </Pressable>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: '100%', columnGap: 10 }}>
+        {per.map(([n, o, t], i) => (
+          <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: sel === i }} accessibilityLabel={`${n}, ${o} of ${t} rooms let`} onPress={() => setSel(sel === i ? null : i)}
+            style={({ pressed }) => [{ width: '48.5%', minHeight: small ? 30 : 34, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 6, borderRadius: 8 }, sel === i || pressed ? { backgroundColor: 'rgba(255,255,255,0.16)' } : null]}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PRING[i % PRING.length] }} />
+            <Text style={[st.lgdT, { flex: 1 }]} numberOfLines={1}>{short(n)}</Text>
+            <Text style={[st.lgdT, { fontWeight: '700', opacity: 1, color: t - o ? CREAM : W }]}>{t - o ? `${t - o} free` : fmt(t)}</Text>
+          </Pressable>))}
+      </View>
     </View>
   );
 }
@@ -230,6 +252,7 @@ function Bar({ l, v, p, on, delay = 0, more, onPress }: { l: string; v: string; 
 
 function Card({ k, d, on, go }: { k: Key; d: Data; on: boolean; go: (j: number) => void }) {
   const [w, setW] = useState(0);
+  const small = useWindowDimensions().height < 740;
   const pic = (node: React.ReactNode, to: number, label: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => go(to)} style={st.pic} onLayout={(e) => setW(e.nativeEvent.layout.width)}>{node}</Pressable>
   );
@@ -240,8 +263,7 @@ function Card({ k, d, on, go }: { k: Key; d: Data; on: boolean; go: (j: number) 
       <Three on={on} a={[[A.a, '', 'Absent', () => go(2)], [A.l, '', 'On leave', () => go(3)], [nm, '', 'Not marked yet', () => go(2)]]} /></>); }
   if (k === 'property' && d.prop) { const P = d.prop;
     return (<><Head k={k} right="Camps and buildings" n={pct(P.occ, P.rooms)} dec={1} unit="%" line={`${fmt(P.occ)} of ${fmt(P.rooms)} rooms are let, ${P.free} are free`} on={on} />
-      {pic(<Towers per={P.per} on={on} />, 1, 'Rooms by property')}
-      <Legend items={[['Each window is about 4 rooms. Dark windows are free.']]} />
+      <PropRing per={tidy(P.per)} rooms={P.rooms} free={P.free} on={on} small={small} onOpen={() => go(1)} />
       <Three on={on} a={[[Math.round(P.monthly / 1000), 'K', 'AED rent a month', () => go(3)], [P.active, '', 'Active leases', () => go(3)], [P.ending60, '', 'End in 60 days', () => go(2)]]} /></>); }
   if (k === 'masaar' && d.mac) { const M = d.mac;
     return (<><Head k={k} right="Leasing" n={M.zones - M.let} unit=" zones free" line={`${M.let} of ${M.zones} zones let, ${(M.area / 1e6).toFixed(2)}M sq ft in all`} on={on} />
@@ -302,7 +324,7 @@ function details(k: Key, d: Data): Slide[] {
     { title: 'Biggest sites today', body: (on) => <View style={{ gap: 6 }}>{A.sites.slice(0, 9).map(([s, t, p, a, m], i) => <Bar key={s} l={s} v={m ? `${fmt(p)} of ${fmt(t)}` : 'not marked'} p={t ? (p / t) * 100 : 0} on={on} delay={i * 60} more={m ? `${a} absent · ${t - m} not marked · ${share(p, t)} present` : `${fmt(t)} staff, attendance not marked yet`} />)}</View> },
     { title: 'Workforce by status', body: (on) => <View>{A.status.map(([l, v], i) => <Rw key={l} l={l} s={share(v, all) + ' of everyone on the register'} v={fmt(v)} on={on} delay={i * 60} />)}</View> }]; }
   if (k === 'property' && d.prop) { const P = d.prop; return [
-    { title: 'Rooms by property', body: (on) => <View style={{ gap: 6 }}>{P.per.slice(0, 10).map(([n, o, t], i) => <Bar key={n} l={n} v={`${o} of ${t}`} p={(o / (t || 1)) * 100} on={on} delay={i * 50} more={`${t - o} free · ${share(o, t)} let`} />)}</View> },
+    { title: 'Rooms by property', body: (on) => <View style={{ gap: 6 }}>{tidy(P.per).slice(0, 10).map(([n, o, t], i) => <Bar key={n} l={n} v={`${o} of ${t}`} p={(o / (t || 1)) * 100} on={on} delay={i * 50} more={`${t - o} free · ${share(o, t)} let`} />)}</View> },
     { title: 'Leases ending soon', body: (on) => <View>{P.ending.length ? P.ending.map(([p, c, dt, m, r], i) => <Rw key={c + i} l={c} s={`${p} · ${r} room${r === 1 ? '' : 's'} · AED ${fmt(m)} a month`} v={dt} on={on} delay={i * 60} />) : <Text style={st.lgdT}>No leases end in the next 60 days.</Text>}</View> },
     { title: 'Tenants', body: (on) => <View>{([['Active leases', P.active], ['Tenant companies', P.clients], ['Rent a month, AED', P.monthly], ['Leases ending in 60 days', P.ending60], ['Rooms free to let', P.free]] as Array<[string, number]>).map(([l, v], i) => <Rw key={l} l={l} v={fmt(v)} on={on} delay={i * 60} />)}</View> }]; }
   if (k === 'masaar' && d.mac) { const M = d.mac, big = Math.max(1, ...M.types.map((t) => t[2])); return [
