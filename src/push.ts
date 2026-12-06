@@ -1,6 +1,4 @@
 import { Platform } from 'react-native';
-import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from './api';
 
@@ -11,19 +9,10 @@ import { api } from './api';
 // Never fatal: without push set up for the build it simply does nothing.
 const LAST = 'khd.push.token';
 
-export async function registerPush(): Promise<void> {
-  try {
-    if (Platform.OS === 'web' || !Device.isDevice) return;
-    const cur = await Notifications.getPermissionsAsync();
-    const granted = cur.granted || (await Notifications.requestPermissionsAsync()).granted;
-    if (!granted) return;
-    const tok = await Notifications.getDevicePushTokenAsync();
-    const token = typeof tok.data === 'string' ? tok.data : '';
-    if (!token) return;
-    await api('/push/register', { token, platform: Platform.OS === 'ios' ? 'ios' : 'androidapp', device: Device.modelName ?? '' });
-    await AsyncStorage.setItem(LAST, token);
-  } catch { /* push is optional */ }
-}
+// 6 Dec 2026: this App Store version asks the iPhone for Face ID only, so push is
+// left out. To bring it back: add expo-notifications again (package.json + app.json
+// plugin) and restore the registration from git history.
+export async function registerPush(): Promise<void> { /* not in this version */ }
 export async function unregisterPush(): Promise<void> {
   try {
     const token = await AsyncStorage.getItem(LAST);

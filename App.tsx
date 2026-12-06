@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import * as Notifications from 'expo-notifications';
 import { BlurView } from 'expo-blur';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './src/session';
@@ -77,21 +76,6 @@ function Shell() {
   }, [user, count]);
   useEffect(() => { setTab('today'); setJob(null); setStory(false); setStoryMe(false); }, [user?.id]);
   // Tapping a notification opens what it is about: the item to sign, Approvals, or Today.
-  useEffect(() => {
-    if (Platform.OS === 'web' || !user) return;
-    const open = (link: string) => {
-      const a = alertTarget(link);
-      if (a) { setJob(null); setOpenApproval(a); setTab('approvals'); return; }
-      if (link.startsWith('/app/approvals')) { setJob(null); setTab('approvals'); return; }
-      if (link.startsWith('/campops') && exec) { setJob(null); setTab('camps'); return; }
-      if (link.startsWith('/app/')) { setJob(null); setTab('today'); }
-    };
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-      const d: any = r.notification.request.content.data ?? {};
-      open(String(d.link ?? ''));
-    });
-    return () => sub.remove();
-  }, [user, exec]);
   const jobs = useMemo(() => (user ? jobsFor(user) : []), [user]);
 
   if (!ready) return <Loading />;
