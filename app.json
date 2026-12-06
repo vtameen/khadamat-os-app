@@ -17,7 +17,8 @@
         "NSLocationWhenInUseUsageDescription": "Confirm a checkpoint visit was made inside the camp.",
         "NSFaceIDUsageDescription": "Open Khadamat OS with Face ID instead of your password."
       },
-      "buildNumber": "3"
+      "buildNumber": "3",
+      "appleTeamId": "73YPJHK7YP"
     },
     "android": {
       "adaptiveIcon": {
@@ -57,7 +58,8 @@
         {
           "faceIDPermission": "Open Khadamat OS with Face ID instead of your password."
         }
-      ]
+      ],
+      "./plugins/withNoScriptSandbox"
     ]
   }
 }
