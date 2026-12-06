@@ -2,6 +2,20 @@
 
 Expo SDK 58 / React Native. Talks to the live Khadamat OS API at https://khadamatos.com/api using the site's own session cookie.
 
+## The whole Khadamat OS in the app (5 Dec 2026)
+Ameen: the app is the Khadamat OS application itself, not a few field jobs. Plan: https://claude.ai/artifact/Rf4LhMzmxhmTAPfmn9EE2e
+- **Tabs for everyone:** Today · Approvals · Scan · Modules · Me. Alerts sit behind the bell on Today (and in Me).
+- **Modules** (`src/modules.ts`, `src/screens/Modules.tsx`): every module grouped by division, shown by the same access map as
+  `/api/me` (module and sub-module). Each module has its own home: figure from `/api/home-summary`, main action, functions,
+  recent records. Functions open the app's own screens (attendance marking, approvals, camps, scanner) or a live list of
+  records read from the same route the website reads (`src/records.ts`), with search and a record view.
+  Settings, setup and composing (AutoDocs writing, new payment request, Masaar) open khadamatos.com in the browser for now.
+- **Scan** (`src/screens/Scan.tsx`): a staff ID shows the person; a Khadamat OS sticker names its module.
+- **Grievances:** listed (owner only) but not built on the server yet.
+- **Android APK:** `.github/workflows/android-apk.yml` builds an installable APK on every push to `main` (signed with the debug
+  key — for testing, not the Play Store). Download it from the Actions run's Artifacts.
+- Tests: `npx tsx tests/records.test.ts`.
+
 ## Redesign, phase 1 (24 Nov 2026) — fully native
 Look: the approved design canvas "Khadamat OS staff app — redesign" — Apple's interface principles with golden-ratio sizes
 (type 13 · 17 · 21 · 34 · 55, spacing 5 · 8 · 13 · 21 · 34 · 55, Today card = golden rectangle, wide screens split 38 : 62).

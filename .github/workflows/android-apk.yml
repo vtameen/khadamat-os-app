@@ -1,0 +1,27 @@
+name: Android APK
+# Builds an installable Android file (APK) from this branch, so the app can be tried
+# without a Play Store upload. Download it from the run's "Artifacts" section.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'whole-os-app']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build release APK (signed with the debug key, for testing only)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khadamat-os-android-${{ github.run_number }}
+          path: android/app/build/outputs/apk/release/app-release.apk
