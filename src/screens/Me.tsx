@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { isViewOnly } from '../chairman';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { useSession } from '../session';
@@ -8,10 +9,11 @@ import { canUnlock, forgetThisPhone, lockAfterMinutes, rememberThisPhone, setLoc
 import { Caption, Group, IconSquare, Notice, Row, Section } from '../ui';
 import { C, S, T } from '../theme';
 import { modsFor } from '../modules';
+import { Icon } from '../icons';
 
 const LOCKS = [1, 5, 15, 60];
 
-export function Me({ onOpenAlerts }: { onOpenAlerts?: () => void }) {
+export function Me({ onOpenAlerts, onOpenStory, onBack }: { onOpenAlerts?: () => void; onOpenStory?: () => void; onBack?: () => void }) {
   const { user, logout } = useSession();
   const mods = user ? modsFor(user) : [];
   const [items, setItems] = useState<Queued[]>([]);
@@ -46,20 +48,22 @@ export function Me({ onOpenAlerts }: { onOpenAlerts?: () => void }) {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.ground }} contentContainerStyle={s.wrap}>
+      {onBack ? <Pressable accessibilityRole="button" onPress={onBack} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, alignSelf: 'flex-start' }}><Icon name="back" size={20} color={C.teal} /><Text style={[T.bodyStrong, { color: C.teal }]}>Back</Text></Pressable> : null}
       <View style={{ alignItems: 'center', gap: S.s, marginTop: S.m }}>
         <View style={s.avatar}><Text style={s.avatarText}>{initials}</Text></View>
         <Text style={[T.title2, { textAlign: 'center' }]} accessibilityRole="header">{user?.name ?? user?.username ?? 'Me'}</Text>
         <Text style={T.sub}>{[user?.username, user?.email].filter(Boolean).join(' · ')}</Text>
       </View>
 
-      <Section title="My work">
+      {user && isViewOnly(user) ? null : <Section title="My work">
         <Group>
-          <Row title="Alerts" sub="Everything sent to you" icon={<IconSquare name="bell" color={C.red} size={29} />} chevron onPress={onOpenAlerts} />
+          {onOpenAlerts ? <Row title="Alerts" sub="Everything sent to you" icon={<IconSquare name="bell" color={C.red} size={29} />} chevron onPress={onOpenAlerts} /> : null}
+          {onOpenStory ? <Row title="Chairman view" sub="The view-only story: Attendance, Property, Masaar, RFID, Recruitment" icon={<IconSquare name="grid" color={C.indigo} size={29} />} chevron onPress={onOpenStory} /> : null}
           <Row title="My modules" sub={mods.map((m) => m.label).join(', ') || 'None yet'} icon={<IconSquare name="grid" color={C.teal} size={29} />}
             right={<Text style={[T.body, { color: C.muted }]}>{mods.length}</Text>} />
         </Group>
         <Caption style={{ marginTop: S.xs, marginLeft: 4 }}>The same access you have on the web. Ask Ameen to change it.</Caption>
-      </Section>
+      </Section>}
       <Section title="Opening the app">
         <Group>
           <Row title={'Unlock with ' + how} sub={hasLock ? 'Instead of your password' : 'Set up a phone passcode first'} icon={<IconSquare name="faceid" color={C.teal} size={29} />}

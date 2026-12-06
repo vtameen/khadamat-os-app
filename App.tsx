@@ -24,6 +24,8 @@ import { ExecToday } from './src/screens/ExecToday';
 import { ExecCamps } from './src/screens/ExecCamps';
 import { Modules } from './src/screens/Modules';
 import { Scan } from './src/screens/Scan';
+import { Story } from './src/screens/Story';
+import { isViewOnly } from './src/chairman';
 import type { Native } from './src/modules';
 import { alertTarget } from './src/screens/Alerts';
 import { Loading } from './src/ui';
@@ -58,6 +60,10 @@ function Shell() {
   const [campOpen, setCampOpen] = useState<string | null>(null);
   const [modNav, setModNav] = useState<{ mod?: string; fn?: string; rec?: any }>({});
   const exec = !!user?.canExec;
+  // Chairman mode (5 Dec 2026): a view-only account gets the story screens and nothing else.
+  const viewOnly = !!user && isViewOnly(user);
+  const [story, setStory] = useState(false);
+  const [storyMe, setStoryMe] = useState(false);
   const tabs = exec ? EXEC_TABS : TABS;
 
   useEffect(() => onOutboxChange(setQueuedCount), []);
@@ -69,7 +75,7 @@ function Shell() {
     const t = setInterval(() => { void flush(); void count(); }, 60000);
     return () => { sub.remove(); clearInterval(t); };
   }, [user, count]);
-  useEffect(() => { setTab('today'); setJob(null); }, [user?.id]);
+  useEffect(() => { setTab('today'); setJob(null); setStory(false); setStoryMe(false); }, [user?.id]);
   // Tapping a notification opens what it is about: the item to sign, Approvals, or Today.
   useEffect(() => {
     if (Platform.OS === 'web' || !user) return;
@@ -93,6 +99,10 @@ function Shell() {
   if (!user) return campStaff ? <CampOps onExit={() => setCampStaff(false)} /> : <Login onCampStaff={() => setCampStaff(true)} />;
   if (user.mustChange) return <ChangePassword />;
 
+  if (viewOnly || story) {
+    if (storyMe) return <View style={{ flex: 1, backgroundColor: C.ground, paddingTop: inset.top }}><Me onBack={() => setStoryMe(false)} /></View>;
+    return <Story onExit={viewOnly ? undefined : () => setStory(false)} onOpenMe={() => setStoryMe(true)} />;
+  }
   const go = (t: Tab) => { setJob(null); setTab(t); if (t === 'approvals') void count(); if (t === 'modules' && tab === 'modules') setModNav({}); };
   const native = (n: Native) => {
     if (n === 'attendance') { const j = jobs.find((x) => x.key === 'attendance'); if (j) setJob(j); }
@@ -105,7 +115,7 @@ function Shell() {
   if (job?.key === 'attendance') body = <Attendance onBack={() => setJob(null)} />;
   else if (tab === 'approvals') body = <Approvals openFirst={openApproval} onOpened={() => setOpenApproval(null)} onDocOpen={setDocOpen} />;
   else if (tab === 'alerts') body = <Alerts onOpenApproval={toApproval} />;
-  else if (tab === 'me') body = <Me onOpenAlerts={() => go('alerts')} />;
+  else if (tab === 'me') body = <Me onOpenAlerts={() => go('alerts')} onOpenStory={user.isOwner || exec ? () => setStory(true) : undefined} />;
   else if (tab === 'scan') body = <Scan />;
   else if (tab === 'modules') body = <Modules nav={modNav} setNav={setModNav} onNative={native} />;
   else if (tab === 'camps') body = <ExecCamps openCamp={campOpen} onOpened={() => setCampOpen(null)} />;
@@ -164,12 +174,14 @@ function SideItem({ label, icon, on, count, onPress }: { label: string; icon: Ic
   );
 }
 
+// Preview build only (EXPO_PUBLIC_DEMO=1): opens straight on the Chairman story with snapshot figures.
+const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <SafeAreaView style={{ flex: 1, backgroundColor: C.ground }} edges={['left', 'right']}>
-        <SessionProvider><Shell /></SessionProvider>
+        <SessionProvider>{DEMO ? <Story /> : <Shell />}</SessionProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );

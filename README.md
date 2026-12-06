@@ -65,3 +65,12 @@ npx expo start        # then open on a phone with a development build
 npx tsc --noEmit      # type-check
 ```
 Identifiers: Android `com.khadamat.os`, iPhone `ae.khadamatco.os` (change in app.json before the first store upload if needed).
+
+## Chairman mode: the story (5 Dec 2026)
+
+A view-only account (not owner or executive, and every module function at viewer or none) opens the app on
+the story: full-screen colour cards you swipe up through, one each for Attendance, Property, Masaar Auto City,
+RFID and Recruitment, with a "See details" page behind each card. Figures are read live from the same routes
+the website uses (`src/chairman.ts`) and refresh when the app comes back to the front or on pull-down.
+A module the account can't see is left out. The owner and executives can open it from Me › Chairman view.
+Tests: `npx tsx tests/chairman.test.ts`.
