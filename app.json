@@ -13,12 +13,12 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSFaceIDUsageDescription": "Open Khadamat OS with Face ID instead of your password."
       },
-      "buildNumber": "5",
+      "buildNumber": "6",
       "appleTeamId": "73YPJHK7YP"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
