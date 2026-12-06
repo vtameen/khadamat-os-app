@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Location from 'expo-location';
 import { api } from './api';
 
 // Camp field accounts (guards, camp boss, technicians): mobile number + PIN, tied to one phone.
@@ -39,11 +38,6 @@ export function qrCode(scanned: string): string | null {
 }
 export type Pos = { lat: number; lng: number; acc: number | null };
 /** The server only accepts a visit made inside the camp, so a position is required. */
-export async function position(): Promise<Pos | null> {
-  try {
-    const p = await Location.requestForegroundPermissionsAsync();
-    if (!p.granted) return null;
-    const l = await Location.getCurrentPositionAsync({});
-    return { lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null };
-  } catch { return null; }
-}
+// 6 Dec 2026: this App Store version does not ask for location (Face ID only),
+// so no position is available and Camp Ops visits stay on the web for now.
+export async function position(): Promise<Pos | null> { return null; }

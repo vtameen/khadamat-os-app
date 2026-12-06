@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { isViewOnly } from '../chairman';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { useSession } from '../session';
 import { flush, queued, Queued } from '../outbox';
@@ -22,12 +21,10 @@ export function Me({ onOpenAlerts, onOpenStory, onBack }: { onOpenAlerts?: () =>
   const [hasLock, setHasLock] = useState(false);
   const [how, setHow] = useState('Face ID');
   const [lockMin, setLockMin] = useState(5);
-  const [push, setPush] = useState<'on' | 'off' | ''>('');
   useEffect(() => {
     void queued().then(setItems);
     void (async () => {
       setHasLock(await canUnlock()); setUnlockOn(await unlockEnabled()); setHow(await unlockName()); setLockMin(await lockAfterMinutes());
-      if (Platform.OS !== 'web') { try { setPush((await Notifications.getPermissionsAsync()).granted ? 'on' : 'off'); } catch { /* unknown */ } }
     })();
   }, []);
   const sync = async () => {
@@ -72,15 +69,6 @@ export function Me({ onOpenAlerts, onOpenStory, onBack }: { onOpenAlerts?: () =>
             right={<Text style={[T.body, { color: C.muted }]}>{lockMin === 60 ? '1 hour' : lockMin + (lockMin === 1 ? ' minute' : ' minutes')}</Text>}
             onPress={async () => { const n = LOCKS[(LOCKS.indexOf(lockMin) + 1) % LOCKS.length]; setLockMin(n); await setLockAfterMinutes(n); }} />
         </Group>
-      </Section>
-
-      <Section title="Notifications">
-        <Group>
-          <Row title="Approvals and alerts" sub={push === 'off' ? 'Turned off in the phone settings' : 'Sent when something needs you'} icon={<IconSquare name="bell" color={C.red} size={29} />}
-            right={<Text style={[T.body, { color: C.muted }]}>{push === 'on' ? 'On' : push === 'off' ? 'Off' : ''}</Text>} chevron={Platform.OS !== 'web'}
-            onPress={Platform.OS !== 'web' ? () => void Linking.openSettings() : undefined} />
-        </Group>
-        <Caption style={{ marginTop: S.s, marginLeft: 16 }}>No alerts on Sundays. Sijil records are never sent as alerts.</Caption>
       </Section>
 
       <Section title="Saved on this phone">

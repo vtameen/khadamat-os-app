@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as ImagePicker from 'expo-image-picker';
 import { ApiError, OfflineError } from '../api';
 import { campLogin, campLogout, campMe, CampMe, campToday, CampToday, Checkpoint, position, qrCode, Slot, uploadPhoto, visitStart, visitSubmit } from '../camp';
 import { Btn, Card, Chip, Label, Loading, Notice, Progress, Title } from '../ui';
@@ -106,7 +104,6 @@ function CampHome({ me, camp, setCamp, onScan, onSignOut }: {
 }
 
 function Scan({ onFound, onCancel }: { onFound: (c: Checkpoint) => void; onCancel: () => void }) {
-  const [perm, ask] = useCameraPermissions();
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [typed, setTyped] = useState('');
   const open = async (raw: string) => {
     if (busy) return;
@@ -115,15 +112,11 @@ function Scan({ onFound, onCancel }: { onFound: (c: Checkpoint) => void; onCance
     setBusy(true); setError('');
     try { onFound(await visitStart(code)); } catch (e) { setError(msg(e)); setBusy(false); }
   };
-  useEffect(() => { if (Platform.OS !== 'web' && perm && !perm.granted && perm.canAskAgain) void ask(); }, [perm, ask]);
-  const canScan = Platform.OS !== 'web' && !!perm?.granted;
   return (
     <View style={{ flex: 1, backgroundColor: C.ground, padding: 20, gap: 14 }}>
       <Title title="Scan checkpoint" sub="Point the camera at the sticker" right={<Pressable accessibilityRole="button" onPress={onCancel} style={s.pill}><Text style={s.pillText}>Cancel</Text></Pressable>} />
       {error ? <Notice text={error} tone="bad" /> : null}
-      {canScan ? (
-        <View style={s.camera}><CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={busy ? undefined : (r) => void open(r.data)} /></View>
-      ) : <Notice text={Platform.OS === 'web' ? 'The camera scanner runs on the phone app.' : 'Allow the camera to scan, or type the code printed under the sticker.'} tone="info" />}
+      <Notice text="Scanning with the camera comes in a later version. Type the code printed under the sticker." tone="info" />
       <Text style={s.fieldLabel}>Or type the code under the sticker</Text>
       <TextInput accessibilityLabel="Checkpoint code" style={s.input} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} />
       <Btn label={busy ? 'Opening…' : 'Open checkpoint'} onPress={() => void open(typed)} disabled={busy || typed.trim().length < 8} />
@@ -140,17 +133,8 @@ function Visit({ cp, onClose }: { cp: Checkpoint; onClose: () => void }) {
 
   const takePhoto = async (id: string) => {
     setError('');
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) { setError('Allow the camera to take the photo.'); return; }
-      const r = await ImagePicker.launchCameraAsync({ base64: true, quality: 0.6 });
-      const a = r.canceled ? null : r.assets[0];
-      if (!a || !a.base64) return;
-      setBusy(true);
-      const up = await uploadPhoto(cp.checkpoint.camp, 'data:image/jpeg;base64,' + a.base64, await position());
-      set(id, { photo: up.id });
-    } catch (e) { setError(msg(e)); }
-    setBusy(false);
+    // Photos come in a later version (this one asks the iPhone for Face ID only).
+    void id; setError('Photos come in a later version of the app. Use Camp Ops on the web for now.');
   };
   const submit = async () => {
     setError('');

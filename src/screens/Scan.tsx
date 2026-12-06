@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { api } from '../api';
 import { fieldsOf, Rec } from '../records';
 import { Btn, Group, LargeTitle, Notice, PrimaryButton, Row, Section, tick } from '../ui';
@@ -16,7 +15,6 @@ const MODULE_BY_PATH: Record<string, string> = {
 };
 
 export function Scan() {
-  const [perm, ask] = useCameraPermissions();
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<Found | null>(null);
   const [typed, setTyped] = useState('');
@@ -56,12 +54,7 @@ export function Scan() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.ground }} contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
       <LargeTitle title="Scan" sub="Staff ID, gate or checkpoint sticker, bin tag, room door" />
-      {Platform.OS !== 'web' && perm?.granted ? (
-        <View style={s.camera}><CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr', 'code128', 'code39', 'ean13'] }}
-          onBarcodeScanned={busy ? undefined : (r) => void read(r.data)} /></View>
-      ) : Platform.OS !== 'web' ? (
-        <PrimaryButton label="Allow the camera" icon="camera" onPress={() => void ask()} />
-      ) : <Notice tone="info" text="The camera scanner runs in the phone app." />}
+      <Notice tone="info" text="Scanning with the camera comes in a later version. Type the code for now." />
       <Section title="Or type the code">
         <View style={s.field}>
           <TextInput value={typed} onChangeText={setTyped} placeholder="e.g. KHD1234" placeholderTextColor={C.muted} autoCapitalize="characters" autoCorrect={false}
