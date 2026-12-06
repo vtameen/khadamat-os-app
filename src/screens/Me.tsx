@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { isViewOnly } from '../chairman';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
@@ -54,7 +55,7 @@ export function Me({ onOpenAlerts, onOpenStory, onBack }: { onOpenAlerts?: () =>
         <Text style={T.sub}>{[user?.username, user?.email].filter(Boolean).join(' · ')}</Text>
       </View>
 
-      <Section title="My work">
+      {user && isViewOnly(user) ? null : <Section title="My work">
         <Group>
           {onOpenAlerts ? <Row title="Alerts" sub="Everything sent to you" icon={<IconSquare name="bell" color={C.red} size={29} />} chevron onPress={onOpenAlerts} /> : null}
           {onOpenStory ? <Row title="Chairman view" sub="The view-only story: Attendance, Property, Masaar, RFID, Recruitment" icon={<IconSquare name="grid" color={C.indigo} size={29} />} chevron onPress={onOpenStory} /> : null}
@@ -62,7 +63,7 @@ export function Me({ onOpenAlerts, onOpenStory, onBack }: { onOpenAlerts?: () =>
             right={<Text style={[T.body, { color: C.muted }]}>{mods.length}</Text>} />
         </Group>
         <Caption style={{ marginTop: S.xs, marginLeft: 4 }}>The same access you have on the web. Ask Ameen to change it.</Caption>
-      </Section>
+      </Section>}
       <Section title="Opening the app">
         <Group>
           <Row title={'Unlock with ' + how} sub={hasLock ? 'Instead of your password' : 'Set up a phone passcode first'} icon={<IconSquare name="faceid" color={C.teal} size={29} />}
